@@ -1,0 +1,26 @@
+:root {
+  --color-bg: #050d1f;
+  --color-panel: rgb(16 28 58 / 60%);
+  --color-border: rgb(64 169 255 / 20%);
+  --color-primary: #40a9ff;
+  --color-text: #e6f7ff;
+  --color-text-secondary: rgb(230 247 255 / 60%);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-bg);
+  font-family: 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
