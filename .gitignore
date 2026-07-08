@@ -29,3 +29,7 @@ Thumbs.db
 screenshot*.png
 *.png
 *.lnk
+
+# 文档配图例外
+!docs/
+!docs/preview.png
