@@ -10,12 +10,11 @@ import type { CategoryItem } from '@/types/dashboard'
 
 const props = defineProps<{
   data: CategoryItem[]
+  title?: string
 }>()
 
 const chartRef = ref<HTMLDivElement | null>(null)
 let chart: echarts.ECharts | null = null
-
-const COLORS = ['#40a9ff', '#1890ff', '#69c0ff', '#91d5ff', '#bae7ff', '#e6f7ff']
 
 function initChart() {
   if (!chartRef.value) return
@@ -25,17 +24,31 @@ function initChart() {
 
 function updateChart() {
   if (!chart) return
+  const palette = [
+    '#40a9ff',
+    '#1890ff',
+    '#69c0ff',
+    '#52c41a',
+    '#faad14',
+    '#ff7875',
+    '#b37feb',
+    '#36cfc9',
+  ]
   const option: EChartsOption = {
     tooltip: {
       trigger: 'item',
       backgroundColor: 'rgba(16, 28, 58, 0.9)',
       borderColor: 'rgba(64, 169, 255, 0.3)',
       textStyle: { color: '#e6f7ff' },
-      formatter: '{b}: {c} ({d}%)',
+      formatter: (p: unknown) => {
+        const d = p as { name: string; value: number; percent: number }
+        return `${d.name}: ${d.value} (${d.percent}%)`
+      },
     },
     legend: {
+      type: 'scroll',
       orient: 'vertical',
-      right: '5%',
+      right: '2%',
       top: 'center',
       textStyle: { color: 'rgba(230, 247, 255, 0.7)', fontSize: 11 },
       itemWidth: 10,
@@ -43,31 +56,30 @@ function updateChart() {
     },
     series: [
       {
-        name: '分类占比',
+        name: props.title ?? '分布',
         type: 'pie',
-        radius: ['45%', '70%'],
-        center: ['35%', '50%'],
+        radius: ['42%', '68%'],
+        center: ['34%', '50%'],
         avoidLabelOverlap: false,
         itemStyle: {
           borderRadius: 4,
           borderColor: 'rgba(10, 20, 50, 0.8)',
           borderWidth: 2,
         },
-        label: {
-          show: false,
-        },
+        label: { show: false },
         emphasis: {
           label: {
             show: true,
             fontSize: 14,
             fontWeight: 'bold',
             color: '#e6f7ff',
+            formatter: '{b}\n{d}%',
           },
           scaleSize: 6,
         },
-        data: props.data.map((item, index) => ({
+        data: props.data.map((item, i) => ({
           ...item,
-          itemStyle: { color: COLORS[index % COLORS.length] },
+          itemStyle: { color: palette[i % palette.length] },
         })),
       },
     ],

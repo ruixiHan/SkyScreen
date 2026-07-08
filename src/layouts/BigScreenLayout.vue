@@ -2,52 +2,92 @@
   <div class="big-screen-layout">
     <ScreenHeader />
     <main class="big-screen-layout__main">
-      <div class="big-screen-layout__top">
-        <MetricCard
-          v-for="metric in metrics"
-          :key="metric.label"
-          :label="metric.label"
-          :value="metric.value"
-          :unit="metric.unit"
-          :icon="metric.icon"
-          :icon-bg="metric.iconBg"
-          :is-percent="metric.isPercent"
-        />
+      <div v-if="!store.data && store.loading" class="big-screen-layout__loading">
+        正在加载监控数据...
       </div>
-      <div class="big-screen-layout__content">
-        <div class="big-screen-layout__left">
-          <BasePanel title="访问趋势">
-            <LineTrendChart :data="trendData" />
-          </BasePanel>
-          <BasePanel title="分类占比">
-            <PieStatusChart :data="categoryData" />
-          </BasePanel>
-        </div>
-        <div class="big-screen-layout__center">
-          <BasePanel title="态势总览">
-            <MapOverviewChart :value="systemHealth" />
-          </BasePanel>
-        </div>
-        <div class="big-screen-layout__right">
-          <BasePanel title="城市排名">
-            <BarRankingChart :data="rankingData" />
-          </BasePanel>
-          <BasePanel title="能力评估">
-            <RadarAbilityChart :data="radarData" />
-          </BasePanel>
-        </div>
+      <div v-else-if="store.error" class="big-screen-layout__loading big-screen-layout__error">
+        数据加载失败：{{ store.error }}
       </div>
-      <div class="big-screen-layout__bottom">
-        <BasePanel title="实时动态">
-          <div class="activity-list">
-            <div v-for="item in activityData" :key="item.id" class="activity-item">
-              <span class="activity-item__time">{{ item.time }}</span>
-              <span class="activity-item__dot" :class="`activity-item__dot--${item.type}`" />
-              <span class="activity-item__content">{{ item.content }}</span>
-            </div>
+      <template v-else-if="store.data">
+        <div class="big-screen-layout__top">
+          <MetricCard
+            label="主机总数"
+            :value="kpi.hostCount"
+            unit="台"
+            icon="主机"
+            icon-bg="rgba(24, 144, 255, 0.15)"
+          />
+          <MetricCard
+            label="平均CPU使用率"
+            :value="kpi.avgCpu"
+            unit="%"
+            icon="CPU"
+            icon-bg="rgba(64, 169, 255, 0.15)"
+            is-percent
+          />
+          <MetricCard
+            label="平均内存使用率"
+            :value="kpi.avgMem"
+            unit="%"
+            icon="内存"
+            icon-bg="rgba(82, 196, 26, 0.15)"
+            is-percent
+          />
+          <MetricCard
+            label="平均磁盘使用率"
+            :value="kpi.avgDisk"
+            unit="%"
+            icon="磁盘"
+            icon-bg="rgba(250, 173, 20, 0.15)"
+            is-percent
+          />
+          <MetricCard
+            label="网络总吞吐"
+            :value="(kpi.netTotalIn + kpi.netTotalOut) / 1024"
+            unit="GB/s"
+            icon="网络"
+            icon-bg="rgba(19, 194, 194, 0.15)"
+          />
+          <MetricCard
+            label="运行进程数"
+            :value="kpi.runningProcs"
+            unit="个"
+            icon="进程"
+            icon-bg="rgba(179, 127, 235, 0.15)"
+          />
+        </div>
+        <div class="big-screen-layout__content">
+          <div class="big-screen-layout__left">
+            <BasePanel title="集群资源使用趋势">
+              <LineTrendChart :data="store.data.trends" />
+            </BasePanel>
+            <BasePanel title="机房主机分布">
+              <PieStatusChart :data="store.data.locationDist" title="机房" />
+            </BasePanel>
           </div>
-        </BasePanel>
-      </div>
+          <div class="big-screen-layout__center">
+            <BasePanel title="集群资源概览">
+              <MapOverviewChart :data="store.data.gauges" />
+            </BasePanel>
+            <BasePanel title="集群资源画像">
+              <RadarAbilityChart :data="store.data.radar" />
+            </BasePanel>
+          </div>
+          <div class="big-screen-layout__right">
+            <BasePanel title="CPU使用率 TOP10">
+              <BarRankingChart :data="store.data.cpuRanking" unit="%" />
+            </BasePanel>
+            <BasePanel title="内存使用率 TOP10">
+              <BarRankingChart :data="store.data.memRanking" unit="%" />
+            </BasePanel>
+          </div>
+        </div>
+        <div class="big-screen-layout__bottom">
+          <BasePanel title="实时主机监控列表">
+            <HostTable :hosts="store.data.hosts" />
+          </BasePanel>
+        </div>
+      </template>
     </main>
   </div>
 </template>
@@ -63,51 +103,10 @@ import BarRankingChart from '@/charts/BarRankingChart.vue'
 import PieStatusChart from '@/charts/PieStatusChart.vue'
 import RadarAbilityChart from '@/charts/RadarAbilityChart.vue'
 import MapOverviewChart from '@/charts/MapOverviewChart.vue'
+import HostTable from '@/components/HostTable.vue'
 
 const store = useDashboardStore()
-
-const metrics = computed(() => {
-  const m = store.getMetrics()
-  if (!m) return []
-  return [
-    {
-      label: '今日访问量',
-      value: m.todayVisits,
-      unit: '',
-      icon: '👁',
-      iconBg: 'rgba(24, 144, 255, 0.15)',
-    },
-    {
-      label: '实时订单数',
-      value: m.realtimeOrders,
-      unit: '笔',
-      icon: '📦',
-      iconBg: 'rgba(82, 196, 26, 0.15)',
-    },
-    {
-      label: '活跃用户数',
-      value: m.activeUsers,
-      unit: '人',
-      icon: '👥',
-      iconBg: 'rgba(250, 173, 20, 0.15)',
-    },
-    {
-      label: '系统健康度',
-      value: m.systemHealth,
-      unit: '%',
-      icon: '💚',
-      iconBg: 'rgba(64, 169, 255, 0.15)',
-      isPercent: true,
-    },
-  ]
-})
-
-const trendData = computed(() => store.getTrend())
-const categoryData = computed(() => store.getCategory())
-const rankingData = computed(() => store.getRanking())
-const radarData = computed(() => store.getRadar())
-const activityData = computed(() => store.getActivity())
-const systemHealth = computed(() => store.getMetrics()?.systemHealth ?? 0)
+const kpi = computed(() => store.data!.kpi)
 </script>
 
 <style scoped>
@@ -131,13 +130,14 @@ const systemHealth = computed(() => store.getMetrics()?.systemHealth ?? 0)
 }
 .big-screen-layout__top {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 12px;
+  flex-shrink: 0;
 }
 .big-screen-layout__content {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr;
+  grid-template-columns: 1fr 1.25fr 1fr;
   gap: 12px;
   min-height: 0;
 }
@@ -150,63 +150,20 @@ const systemHealth = computed(() => store.getMetrics()?.systemHealth ?? 0)
   flex-direction: column;
   gap: 12px;
 }
-.big-screen-layout__center {
-  gap: 0;
-}
 .big-screen-layout__bottom {
-  height: 140px;
-}
-.mt-3 {
-  margin-top: 12px;
-}
-.activity-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  height: 100%;
-  overflow: hidden;
-}
-.activity-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  background: rgba(64, 169, 255, 0.05);
-  border-radius: 3px;
-  font-size: 12px;
-  transition: background 0.2s;
-}
-.activity-item:hover {
-  background: rgba(64, 169, 255, 0.12);
-}
-.activity-item__time {
-  color: rgba(230, 247, 255, 0.5);
-  font-family: 'DIN Alternate', 'Helvetica Neue', Arial, sans-serif;
-  white-space: nowrap;
-}
-.activity-item__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  height: 240px;
   flex-shrink: 0;
 }
-.activity-item__dot--info {
-  background: #40a9ff;
-  box-shadow: 0 0 6px rgba(64, 169, 255, 0.6);
-}
-.activity-item__dot--warning {
-  background: #faad14;
-  box-shadow: 0 0 6px rgba(250, 173, 20, 0.6);
-}
-.activity-item__dot--error {
-  background: #ff4d4f;
-  box-shadow: 0 0 6px rgba(255, 77, 79, 0.6);
-}
-.activity-item__content {
+.big-screen-layout__loading {
   flex: 1;
-  color: rgba(230, 247, 255, 0.8);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: rgba(230, 247, 255, 0.7);
+  letter-spacing: 2px;
+}
+.big-screen-layout__error {
+  color: #ff7875;
 }
 </style>

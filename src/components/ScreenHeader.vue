@@ -1,7 +1,7 @@
 <template>
   <header class="screen-header">
     <div class="screen-header__left">
-      <div class="screen-header__logo">R</div>
+      <div class="screen-header__logo">S</div>
       <div class="screen-header__brand">
         <div class="screen-header__title">天际数据大屏</div>
         <div class="screen-header__subtitle">SkyScreen</div>
@@ -9,10 +9,18 @@
     </div>
     <div class="screen-header__center">
       <div class="screen-header__decorator" />
-      <h1 class="screen-header__main-title">实时数据监控中心</h1>
+      <h1 class="screen-header__main-title">服务器集群实时监控中心</h1>
       <div class="screen-header__decorator" />
     </div>
     <div class="screen-header__right">
+      <div class="screen-header__meta">
+        <span class="screen-header__meta-item">
+          数据时段 <b>{{ timeRange }}</b>
+        </span>
+        <span class="screen-header__meta-item" :class="{ 'is-alert': alertCount > 0 }">
+          告警 <b>{{ alertCount }}</b>
+        </span>
+      </div>
       <div class="screen-header__time">
         <span class="screen-header__date">{{ date }}</span>
         <span class="screen-header__clock">{{ clock }}</span>
@@ -22,10 +30,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { useDashboardStore } from '@/stores/dashboardStore'
+
+const store = useDashboardStore()
 
 const date = ref('')
 const clock = ref('')
+
+const timeRange = computed(() => store.data?.timeRange ?? '加载中...')
+const alertCount = computed(() => store.data?.kpi.alertCount ?? 0)
 
 function updateTime() {
   const now = new Date()
@@ -118,6 +132,20 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+.screen-header__meta {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: rgba(230, 247, 255, 0.6);
+}
+.screen-header__meta-item b {
+  color: #e6f7ff;
+  font-family: 'DIN Alternate', 'Helvetica Neue', Arial, sans-serif;
+  margin-left: 2px;
+}
+.screen-header__meta-item.is-alert b {
+  color: #ff4d4f;
 }
 .screen-header__time {
   text-align: right;

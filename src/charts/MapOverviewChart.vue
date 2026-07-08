@@ -6,13 +6,20 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import * as echarts from 'echarts'
 import type { EChartsOption } from 'echarts'
+import type { GaugeItem } from '@/types/dashboard'
 
 const props = defineProps<{
-  value?: number
+  data: GaugeItem[]
 }>()
 
 const chartRef = ref<HTMLDivElement | null>(null)
 let chart: echarts.ECharts | null = null
+
+function colorOf(v: number): string {
+  if (v >= 85) return '#ff4d4f'
+  if (v >= 70) return '#faad14'
+  return '#40a9ff'
+}
 
 function initChart() {
   if (!chartRef.value) return
@@ -22,95 +29,58 @@ function initChart() {
 
 function updateChart() {
   if (!chart) return
-  const gaugeValue = props.value ?? 98.6
-  const option: EChartsOption = {
-    series: [
-      {
-        type: 'gauge',
-        center: ['50%', '50%'],
-        radius: '70%',
-        startAngle: 90,
-        endAngle: -270,
-        pointer: {
-          show: true,
-          length: '50%',
-          width: 5,
-          itemStyle: { color: '#40a9ff' },
-        },
-        progress: {
-          show: true,
-          width: 14,
-          itemStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-              { offset: 0, color: '#40a9ff' },
-              { offset: 1, color: '#1890ff' },
-            ]),
-          },
-        },
-        axisLine: {
-          lineStyle: {
-            width: 14,
-            color: [[1, 'rgba(64, 169, 255, 0.12)']],
-          },
-        },
-        axisTick: { show: false },
-        splitLine: { show: false },
-        axisLabel: { show: false },
-        anchor: { show: false },
-        title: {
-          offsetCenter: ['0%', '28%'],
-          fontSize: 13,
-          color: 'rgba(230, 247, 255, 0.7)',
-        },
-        detail: {
-          valueAnimation: true,
-          width: '60%',
-          lineHeight: 36,
-          borderRadius: 8,
-          offsetCenter: ['0%', '8%'],
-          fontSize: 36,
-          fontWeight: 'bolder',
-          formatter: '{value}%',
-          color: '#e6f7ff',
-        },
-        data: [
-          {
-            value: gaugeValue,
-            name: '系统健康度',
-          },
-        ],
+  const count = props.data.length || 1
+  const step = 100 / count
+  const series: echarts.GaugeSeriesOption[] = props.data.map((g, i) => {
+    const centerX = `${step * (i + 0.5)}%`
+    const c = colorOf(g.value)
+    return {
+      type: 'gauge',
+      center: [centerX, '58%'],
+      radius: '78%',
+      startAngle: 210,
+      endAngle: -30,
+      min: 0,
+      max: g.max,
+      splitNumber: 5,
+      progress: {
+        show: true,
+        width: 10,
+        itemStyle: { color: c },
       },
-      {
-        type: 'gauge',
-        center: ['50%', '50%'],
-        radius: '70%',
-        startAngle: 90,
-        endAngle: -270,
-        pointer: { show: false },
-        progress: { show: false },
-        axisLine: { show: false },
-        axisTick: { show: false },
-        splitLine: { show: false },
-        axisLabel: { show: false },
-        anchor: { show: false },
-        title: { show: false },
-        detail: {
-          valueAnimation: true,
-          width: '60%',
-          lineHeight: 36,
-          borderRadius: 8,
-          offsetCenter: ['0%', '-18%'],
-          fontSize: 15,
-          formatter: () => '运行正常',
-          color: '#52c41a',
-        },
+      pointer: {
+        length: '55%',
+        width: 4,
+        itemStyle: { color: c },
       },
-    ],
-  }
+      axisLine: {
+        lineStyle: { width: 10, color: [[1, 'rgba(64, 169, 255, 0.12)']] as [number, string][] },
+      },
+      axisTick: { distance: -14, length: 4, lineStyle: { color: 'rgba(230, 247, 255, 0.3)' } },
+      splitLine: { distance: -16, length: 8, lineStyle: { color: 'rgba(230, 247, 255, 0.4)' } },
+      axisLabel: { distance: -2, color: 'rgba(230, 247, 255, 0.45)', fontSize: 8 },
+      anchor: { show: true, size: 8, itemStyle: { color: c } },
+      title: {
+        offsetCenter: ['0%', '78%'],
+        fontSize: 13,
+        color: 'rgba(230, 247, 255, 0.85)',
+      },
+      detail: {
+        valueAnimation: true,
+        offsetCenter: ['0%', '42%'],
+        fontSize: 22,
+        fontWeight: 'bolder',
+        formatter: '{value}%',
+        color: c,
+      },
+      data: [{ value: Number(g.value.toFixed(1)), name: g.name }],
+    }
+  })
+  const option: EChartsOption = { series }
   chart.setOption(option, true)
 }
 
-watch(() => props.value, updateChart, { deep: true })
+watch(() => props.data, updateChart, { deep: true })
 
 onMounted(() => {
   initChart()
